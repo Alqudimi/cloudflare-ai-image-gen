@@ -1,0 +1,25 @@
+name = "cf-image-generator"
+main = "src/index.ts"
+compatibility_date = "2025-03-16"
+compatibility_flags = ["nodejs_compat"]
+
+# Cloudflare Workers AI Binding
+[ai]
+binding = "AI"
+
+# Environment variables
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.development]
+vars = { ENVIRONMENT = "development" }
+
+# Build configuration
+[build]
+command = "npm run build"
+cwd = "."
+watch_paths = ["src/**/*.ts"]
+
+[build.upload]
+format = "modules"
+main = "./dist/index.js"

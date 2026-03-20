@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloudflare AI Image Generator</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 900px;
+        width: 100%;
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        font-size: 1.1em;
+        opacity: 0.9;
+      }
+
+      .content {
+        padding: 40px;
+      }
+
+      .form-group {
+        margin-bottom: 25px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #333;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1em;
+        font-family: inherit;
+        transition: border-color 0.3s;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 100px;
+      }
+
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      @media (max-width: 600px) {
+        .form-row {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+      }
+
+      button {
+        flex: 1;
+        padding: 14px 30px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .btn-generate {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-generate:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-generate:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .btn-reset {
+        background: #f0f0f0;
+        color: #333;
+      }
+
+      .btn-reset:hover {
+        background: #e0e0e0;
+      }
+
+      .output-section {
+        margin-top: 40px;
+        padding-top: 40px;
+        border-top: 2px solid #e0e0e0;
+      }
+
+      .output-section h2 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+
+      .image-container {
+        background: #f5f5f5;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        min-height: 300px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .image-container img {
+        max-width: 100%;
+        max-height: 500px;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+      }
+
+      .loading.active {
+        display: block;
+      }
+
+      .spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .message {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        display: none;
+      }
+
+      .message.show {
+        display: block;
+      }
+
+      .message.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .message.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
+      .message.info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+
+      .image-info {
+        margin-top: 15px;
+        padding: 15px;
+        background: #f9f9f9;
+        border-radius: 8px;
+        font-size: 0.9em;
+        color: #666;
+      }
+
+      .download-btn {
+        margin-top: 15px;
+        padding: 10px 20px;
+        background: #667eea;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+      }
+
+      .download-btn:hover {
+        background: #764ba2;
+      }
+
+      .api-info {
+        background: #f0f4ff;
+        border-left: 4px solid #667eea;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+      }
+
+      .api-info h3 {
+        color: #667eea;
+        margin-bottom: 10px;
+      }
+
+      .api-info code {
+        background: white;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: "Courier New", monospace;
+        color: #d63384;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🎨 AI Image Generator</h1>
+        <p>Powered by Cloudflare Workers AI</p>
+      </div>
+
+      <div class="content">
+        <div class="api-info">
+          <h3>📌 API Information</h3>
+          <p>
+            This tool uses Cloudflare Workers AI to generate images. All
+            requests require a password for security.
+          </p>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <form id="generatorForm">
+          <div class="form-group">
+            <label for="password">🔐 Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Enter API password"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="prompt">📝 Image Description (Prompt)</label>
+            <textarea
+              id="prompt"
+              name="prompt"
+              placeholder="Describe the image you want to generate... (e.g., 'A beautiful sunset over mountains with golden light')"
+              required
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="model">🤖 Model</label>
+              <select id="model" name="model">
+                <option value="@cf/black-forest-labs/flux-2-klein-9b">
+                  FLUX.2 Klein 9B (Fast)
+                </option>
+                <option value="@cf/black-forest-labs/flux-2-dev">
+                  FLUX.2 Dev (Best Quality)
+                </option>
+                <option value="@cf/black-forest-labs/flux-2-klein-4b">
+                  FLUX.2 Klein 4B (Fastest)
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="steps">⚙️ Steps</label>
+              <input
+                type="number"
+                id="steps"
+                name="steps"
+                min="1"
+                max="50"
+                value="25"
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="width">📐 Width</label>
+              <input
+                type="number"
+                id="width"
+                name="width"
+                min="256"
+                max="1536"
+                value="1024"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="height">📐 Height</label>
+              <input
+                type="number"
+                id="height"
+                name="height"
+                min="256"
+                max="1536"
+                value="1024"
+              />
+            </div>
+          </div>
+
+          <div class="button-group">
+            <button type="submit" class="btn-generate">Generate Image</button>
+            <button type="reset" class="btn-reset">Clear Form</button>
+          </div>
+        </form>
+
+        <div class="output-section">
+          <h2>Generated Image</h2>
+          <div class="image-container">
+            <div class="loading" id="loading">
+              <div class="spinner"></div>
+              <p>Generating image... This may take a moment</p>
+            </div>
+            <div id="imageOutput" style="display: none; width: 100%">
+              <img id="generatedImage" src="" alt="Generated" />
+              <div class="image-info" id="imageInfo"></div>
+              <button class="download-btn" id="downloadBtn">
+                ⬇️ Download Image
+              </button>
+            </div>
+            <p id="placeholder">Generated images will appear here</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById("generatorForm");
+      const messageDiv = document.getElementById("message");
+      const loading = document.getElementById("loading");
+      const imageOutput = document.getElementById("imageOutput");
+      const placeholder = document.querySelector("#imageOutput + p");
+      const generatedImage = document.getElementById("generatedImage");
+      const imageInfo = document.getElementById("imageInfo");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      // API endpoint - change this to your deployed Worker URL
+      const API_ENDPOINT =
+        window.location.origin + "/api/generate" ||
+        "http://localhost:8787/api/generate";
+
+      function showMessage(message, type = "info") {
+        messageDiv.textContent = message;
+        messageDiv.className = `message show ${type}`;
+        setTimeout(() => {
+          messageDiv.classList.remove("show");
+        }, 5000);
+      }
+
+      function formatTimestamp(isoString) {
+        const date = new Date(isoString);
+        return date.toLocaleString("ar-SA");
+      }
+
+      async function generateImage(formData) {
+        try {
+          loading.classList.add("active");
+          imageOutput.style.display = "none";
+          placeholder.style.display = "block";
+
+          const response = await fetch(API_ENDPOINT, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              prompt: formData.get("prompt"),
+              password: formData.get("password"),
+              model: formData.get("model"),
+              width: parseInt(formData.get("width")),
+              height: parseInt(formData.get("height")),
+              steps: parseInt(formData.get("steps")),
+            }),
+          });
+
+          const data = await response.json();
+
+          if (!data.success) {
+            showMessage(
+              `Error: ${data.error || "Failed to generate image"}`,
+              "error"
+            );
+            return;
+          }
+
+          // Display image
+          generatedImage.src = `data:image/png;base64,${data.data.image}`;
+          imageInfo.innerHTML = `
+            <strong>Model:</strong> ${data.data.model}<br>
+            <strong>Dimensions:</strong> ${data.data.width}x${data.data.height}<br>
+            <strong>Generated:</strong> ${formatTimestamp(data.data.timestamp)}
+          `;
+
+          imageOutput.style.display = "block";
+          placeholder.style.display = "none";
+
+          showMessage("Image generated successfully!", "success");
+        } catch (error) {
+          showMessage(`Error: ${error.message}`, "error");
+        } finally {
+          loading.classList.remove("active");
+        }
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        generateImage(formData);
+      });
+
+      downloadBtn.addEventListener("click", () => {
+        const link = document.createElement("a");
+        link.href = generatedImage.src;
+        link.download = `generated-image-${Date.now()}.png`;
+        link.click();
+      });
+
+      // Show initial message
+      showMessage(
+        "Enter your password and describe the image you want to generate",
+        "info"
+      );
+    </script>
+  </body>
+</html>
